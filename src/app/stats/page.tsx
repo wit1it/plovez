@@ -1,9 +1,9 @@
 'use client'
 
-import { calculateWeeklyVolume } from '@/lib/stats'
 import { useEffect,useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { calculateStats } from '@/lib/stats'
+import { calculateStats,calculateWeeklyVolume } from '@/lib/stats'
+
 import Calendar from 'react-calendar'
 import 'react-calendar/dist/Calendar.css'
 
@@ -19,12 +19,19 @@ Cell,
 ResponsiveContainer
 } from 'recharts'
 
+
 export default function StatsPage(){
 
 const [trainings,setTrainings] = useState<any[]>([])
 const [stats,setStats] = useState<any>(null)
-const [mode,setMode] = useState<'overview'|'calendar'|'charts'>('overview')
-const [selectedDate,setSelectedDate] = useState<Date | null>(null)
+
+const [mode,setMode] =
+useState<'overview'|'calendar'|'charts'>('overview')
+
+const [selectedDate,setSelectedDate] =
+useState<Date | null>(null)
+
+
 
 async function load(){
 
@@ -48,43 +55,72 @@ if(data){
 setTrainings(data)
 
 const result = calculateStats(data)
+
 setStats(result)
 
 }
 
 }
 
+
+
 useEffect(()=>{
 load()
 },[])
+
+
 
 if(!stats){
 return <p>loading...</p>
 }
 
-const strokeData = Object.entries(stats.strokeStats).map(
-([name,value])=>({
-name,
-value
-})
-)
 
-const equipmentData = Object.entries(stats.equipmentStats).map(
-([name,value])=>({
-name,
-value
-})
-)
 
-const weeklyData = calculateWeeklyVolume(trainings)
+const strokeData = Object.entries(
+stats.strokeStats
+).map(([name,value])=>({
+name,
+value:Number(value)
+}))
+
+
+
+const equipmentData = Object.entries(
+stats.equipmentStats
+).map(([name,value])=>({
+name,
+value:Number(value)
+}))
+
+
+
+const weeklyData =
+calculateWeeklyVolume(trainings)
+
+
 
 return(
 
-<main style={{padding:40}}>
+<main
+style={{
+maxWidth:480,
+margin:'0 auto',
+padding:16,
+paddingBottom:80
+}}
+>
 
-<h1>Статистика</h1>
+<h2>Аналитика</h2>
 
-<div style={{marginBottom:20}}>
+
+
+<div
+style={{
+display:'flex',
+gap:8,
+marginBottom:12
+}}
+>
 
 <button onClick={()=>setMode('overview')}>
 обзор
@@ -101,28 +137,43 @@ return(
 </div>
 
 
-{mode === 'overview' && (
 
-<div>
+{mode==='overview' && (
 
-<h2>Обзор тренировок</h2>
+<div
+style={{
+background:'#111',
+padding:12,
+borderRadius:12
+}}
+>
 
-<p>Общий объём: {stats.totalDistance} м</p>
+<p>
+Общий объём: {Number(stats.totalDistance)} м
+</p>
 
-<h3>Объём по стилям</h3>
 
-{Object.entries(stats.strokeStats).map(([stroke,value])=>(
-<div key={stroke}>
-{stroke}: {value} м
+<h4>Стили</h4>
+
+{Object.entries(stats.strokeStats)
+.map(([k,v])=>(
+
+<div key={k}>
+{k}: {Number(v)} м
 </div>
+
 ))}
 
-<h3 style={{marginTop:20}}>Инвентарь</h3>
 
-{Object.entries(stats.equipmentStats).map(([eq,value])=>(
-<div key={eq}>
-{eq}: {value} м
+<h4 style={{marginTop:10}}>Инвентарь</h4>
+
+{Object.entries(stats.equipmentStats)
+.map(([k,v])=>(
+
+<div key={k}>
+{k}: {Number(v)} м
 </div>
+
 ))}
 
 </div>
@@ -130,28 +181,52 @@ return(
 )}
 
 
-{mode === 'calendar' && (
+
+{mode==='calendar' && (
 
 <div>
 
-<h2>календарь тренировок</h2>
+<h4>Календарь</h4>
+
+<div
+style={{
+background:'#111',
+padding:8,
+borderRadius:12
+}}
+>
 
 <Calendar
-onChange={(date:any)=>setSelectedDate(date)}
+onChange={(d:any)=>setSelectedDate(d)}
 />
+
+</div>
+
 
 {selectedDate && (
 
-<div style={{marginTop:20}}>
-
-<h3>тренировки за выбранный день</h3>
+<div
+style={{
+marginTop:10,
+background:'#111',
+padding:10,
+borderRadius:10
+}}
+>
 
 {trainings
-.filter(t => new Date(t.date).toDateString() === new Date(selectedDate).toDateString())
+.filter(t=>
+new Date(t.date)
+.toDateString() ===
+new Date(selectedDate)
+.toDateString()
+)
 .map(t=>(
-<div key={t.id} style={{marginBottom:10}}>
+
+<div key={t.id}>
 {t.date}
 </div>
+
 ))}
 
 </div>
@@ -163,25 +238,26 @@ onChange={(date:any)=>setSelectedDate(date)}
 )}
 
 
-{mode === 'charts' && (
+
+{mode==='charts' && (
 
 <div>
 
-<h2>Распределение объёма по стилям</h2>
+<h4>Стили</h4>
 
-<div style={{width:'100%',height:300}}>
+<div style={{height:220}}>
 
 <ResponsiveContainer>
 
 <BarChart data={strokeData}>
 
-<XAxis dataKey="name" />
+<XAxis dataKey="name"/>
 
-<YAxis />
+<YAxis/>
 
-<Tooltip />
+<Tooltip/>
 
-<Bar dataKey="value" fill="#4f46e5" />
+<Bar dataKey="value"/>
 
 </BarChart>
 
@@ -190,9 +266,10 @@ onChange={(date:any)=>setSelectedDate(date)}
 </div>
 
 
-<h2 style={{marginTop:40}}>Распределение по инвентарю</h2>
 
-<div style={{width:'100%',height:300}}>
+<h4>Инвентарь</h4>
+
+<div style={{height:220}}>
 
 <ResponsiveContainer>
 
@@ -202,20 +279,18 @@ onChange={(date:any)=>setSelectedDate(date)}
 data={equipmentData}
 dataKey="value"
 nameKey="name"
-outerRadius={100}
-label
+outerRadius={80}
 >
 
-{equipmentData.map((entry,index)=>(
-<Cell
-key={index}
-fill={['#6366f1','#22c55e','#f59e0b','#ef4444','#06b6d4'][index % 5]}
-/>
+{equipmentData.map((e,i)=>(
+
+<Cell key={i}/>
+
 ))}
 
 </Pie>
 
-<Tooltip />
+<Tooltip/>
 
 </PieChart>
 
@@ -224,21 +299,22 @@ fill={['#6366f1','#22c55e','#f59e0b','#ef4444','#06b6d4'][index % 5]}
 </div>
 
 
-<h2 style={{marginTop:40}}>Прогресс объёма по неделям</h2>
 
-<div style={{width:'100%',height:300}}>
+<h4>По неделям</h4>
+
+<div style={{height:220}}>
 
 <ResponsiveContainer>
 
 <BarChart data={weeklyData}>
 
-<XAxis dataKey="week" />
+<XAxis dataKey="week"/>
 
-<YAxis />
+<YAxis/>
 
-<Tooltip />
+<Tooltip/>
 
-<Bar dataKey="volume" fill="#22c55e" />
+<Bar dataKey="volume"/>
 
 </BarChart>
 
@@ -249,6 +325,8 @@ fill={['#6366f1','#22c55e','#f59e0b','#ef4444','#06b6d4'][index % 5]}
 </div>
 
 )}
+
+
 
 </main>
 

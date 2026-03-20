@@ -3,13 +3,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 
-const STROKES = [
-'кроль',
-'спина',
-'брасс',
-'баттерфляй',
-'комплекс'
-]
+const STROKES = ['кроль','спина','брасс','баттерфляй','комплекс']
 
 const EQUIPMENT = [
 'ласты',
@@ -19,12 +13,20 @@ const EQUIPMENT = [
 'большие лопатки'
 ]
 
-export default function TrainingSeriesEditor({trainingId,onSaved}:{trainingId:string,onSaved:()=>void}){
+export default function TrainingSeriesEditor({
+trainingId,
+onSaved
+}:{trainingId:string,onSaved:()=>void}){
 
 const [series,setSeries] = useState<any[]>([])
+const [openIntensity,setOpenIntensity] = useState<any>({})
+const [openSeries,setOpenSeries] = useState<any>({})
+
 useEffect(()=>{
 loadTraining()
 },[])
+
+
 
 async function loadTraining(){
 
@@ -37,7 +39,8 @@ sequence_items(
 distance,
 strokes,
 equipment,
-rpe
+rpe,
+pulse
 )
 `)
 .eq('training_id',trainingId)
@@ -54,6 +57,9 @@ setSeries(formatted)
 }
 
 }
+
+
+
 function addSeries(){
 
 setSeries([
@@ -65,7 +71,8 @@ sequence_items:[
 distance:0,
 strokes:[],
 equipment:[],
-rpe:null
+rpe:null,
+pulse:null
 }
 ]
 }
@@ -73,63 +80,80 @@ rpe:null
 
 }
 
-function removeSeries(i:number){
 
-const copy=[...series]
-copy.splice(i,1)
-setSeries(copy)
 
-}
-
-function addSubset(seriesIndex:number){
+function addSubset(si:number){
 
 const copy=[...series]
 
-copy[seriesIndex].sequence_items.push({
+copy[si].sequence_items.push({
 distance:0,
 strokes:[],
 equipment:[],
-rpe:null
+rpe:null,
+pulse:null
 })
 
 setSeries(copy)
 
 }
 
-function removeSubset(seriesIndex:number,itemIndex:number){
+
+
+function removeSubset(si:number,ii:number){
 
 const copy=[...series]
 
-copy[seriesIndex].sequence_items.splice(itemIndex,1)
+copy[si].sequence_items.splice(ii,1)
 
 setSeries(copy)
 
 }
 
-function updateDistance(seriesIndex:number,itemIndex:number,value:number){
+
+
+function updateDistance(si:number,ii:number,value:number){
+
+if(value < 0) value = 0
 
 const copy=[...series]
 
-copy[seriesIndex].sequence_items[itemIndex].distance=value
+copy[si].sequence_items[ii].distance=value
 
 setSeries(copy)
 
 }
 
-function toggleStroke(seriesIndex:number,itemIndex:number,stroke:string){
+
+
+function updateRepeats(si:number,value:number){
+
+if(value < 1) value = 1
 
 const copy=[...series]
 
-const strokes=copy[seriesIndex].sequence_items[itemIndex].strokes
+copy[si].repeats=value
 
-if(strokes.includes(stroke)){
+setSeries(copy)
 
-copy[seriesIndex].sequence_items[itemIndex].strokes=
-strokes.filter((s:string)=>s!==stroke)
+}
+
+
+
+function toggleStroke(si:number,ii:number,stroke:string){
+
+const copy=[...series]
+
+const arr=copy[si].sequence_items[ii].strokes
+
+if(arr.includes(stroke)){
+
+copy[si].sequence_items[ii].strokes=
+arr.filter((s:string)=>s!==stroke)
 
 }else{
 
-strokes.push(stroke)
+arr.push(stroke)
 
 }
 
@@ -137,20 +161,22 @@ setSeries(copy)
 
 }
 
-function toggleEquipment(seriesIndex:number,itemIndex:number,item:string){
+
+
+function toggleEquipment(si:number,ii:number,item:string){
 
 const copy=[...series]
 
-const eq=copy[seriesIndex].sequence_items[itemIndex].equipment
+const arr=copy[si].sequence_items[ii].equipment
 
-if(eq.includes(item)){
+if(arr.includes(item)){
 
-copy[seriesIndex].sequence_items[itemIndex].equipment=
-eq.filter((e:string)=>e!==item)
+copy[si].sequence_items[ii].equipment=
+arr.filter((e:string)=>e!==item)
 
 }else{
 
-eq.push(item)
+arr.push(item)
 
 }
 
@@ -158,25 +184,31 @@ setSeries(copy)
 
 }
 
-function updateRpe(seriesIndex:number,itemIndex:number,value:number){
+
+
+function updateRpe(si:number,ii:number,value:number){
 
 const copy=[...series]
 
-copy[seriesIndex].sequence_items[itemIndex].rpe=value
+copy[si].sequence_items[ii].rpe=value
 
 setSeries(copy)
 
 }
 
-function updateRepeats(seriesIndex:number,value:number){
+
+
+function updatePulse(si:number,ii:number,value:number){
 
 const copy=[...series]
 
-copy[seriesIndex].repeats=value
+copy[si].sequence_items[ii].pulse=value
 
 setSeries(copy)
 
 }
+
+
 
 function calculateTotal(){
 
@@ -184,13 +216,13 @@ let total=0
 
 series.forEach((set:any)=>{
 
-let setDistance=0
+let d=0
 
-set.sequence_items.forEach((item:any)=>{
-setDistance+=Number(item.distance||0)
+set.sequence_items.forEach((i:any)=>{
+d+=Number(i.distance||0)
 })
 
-total+=setDistance*(set.repeats||1)
+total+=d*(set.repeats||1)
 
 })
 
@@ -198,18 +230,44 @@ return total
 
 }
 
+
+
 async function saveTraining(){
+
+const { data:userData } =
+await supabase.auth.getUser()
+
+if(!userData.user){
+alert('Нет пользователя')
+return
+}
+
+const userId = userData.user.id
+
+
+const { data:trainingRow } =
+await supabase
+.from('trainings')
+.insert({
+user_id:userId,
+date:new Date().toISOString()
+})
+.select()
+.single()
+
 
 for(const set of series){
 
-const {data:setRow}=await supabase
+const { data:setRow } =
+await supabase
 .from('series')
 .insert({
-training_id:trainingId,
+training_id:trainingRow.id,
 repeats:set.repeats
 })
 .select()
 .single()
+
 
 for(const item of set.sequence_items){
 
@@ -220,7 +278,8 @@ series_id:setRow.id,
 distance:item.distance,
 strokes:item.strokes,
 equipment:item.equipment,
-rpe:item.rpe
+rpe:item.rpe,
+pulse:item.pulse
 })
 
 }
@@ -231,68 +290,102 @@ onSaved()
 
 }
 
+
+
 return(
 
 <div>
 
 <h2>Редактор тренировки</h2>
 
-<button onClick={addSeries}>
+
+<button
+style={{background:'#0a7',padding:6}}
+onClick={addSeries}
+>
 Добавить серию
 </button>
 
-{series.map((set:any,si:number)=>(
+
+
+{series.map((s,si)=>(
 
 <div
 key={si}
 style={{
 border:'1px solid #333',
-padding:20,
-marginTop:20
+borderRadius:12,
+padding:12,
+marginTop:15,
+background:'#111'
+}}
+>
+
+<div
+style={{
+display:'flex',
+justifyContent:'space-between',
+alignItems:'center',
+marginBottom:8
 }}
 >
 
 <div>
 
-<strong>Серия</strong>
+Серия ×
 
 <input
 type="number"
-value={set.repeats}
-onChange={(e)=>updateRepeats(si,Number(e.target.value))}
-style={{marginLeft:10,width:60}}
+value={s.repeats}
+onChange={(e)=>
+updateRepeats(si,Number(e.target.value))
+}
+style={{width:60,marginLeft:8}}
 />
 
-<span style={{marginLeft:5}}>×</span>
+</div>
 
 <button
-onClick={()=>removeSeries(si)}
-style={{marginLeft:20}}
+onClick={()=>
+setOpenSeries({
+...openSeries,
+[si]:!openSeries[si]
+})
+}
 >
-Удалить серию
+{openSeries[si] ? '▲' : '▼'}
 </button>
 
 </div>
 
-{set.sequence_items.map((item:any,ii:number)=>(
+
+
+{openSeries[si] && (
+
+<>
+
+{s.sequence_items.map((item:any,ii:number)=>(
 
 <div
 key={ii}
 style={{
-borderTop:'1px solid #444',
-marginTop:15,
-paddingTop:15
+borderTop:'1px solid #222',
+paddingTop:10,
+marginTop:10
 }}
 >
 
 <div>
 
-дистанция
+<b>дистанция</b>
 
 <input
 type="number"
+min="0"
 value={item.distance}
-onChange={(e)=>updateDistance(si,ii,Number(e.target.value))}
+onChange={(e)=>
+updateDistance(si,ii,Number(e.target.value))
+}
 style={{marginLeft:10,width:80}}
 />
 
@@ -300,18 +393,30 @@ style={{marginLeft:10,width:80}}
 
 </div>
 
-<div style={{marginTop:10}}>
 
-стили
+
+<div style={{marginTop:6}}>
+
+<b>стили</b>
+
+<div
+style={{
+display:'flex',
+flexWrap:'wrap',
+gap:8
+}}
+>
 
 {STROKES.map(stroke=>(
 
-<label key={stroke} style={{marginLeft:10}}>
+<label key={stroke}>
 
 <input
 type="checkbox"
 checked={item.strokes.includes(stroke)}
-onChange={()=>toggleStroke(si,ii,stroke)}
+onChange={()=>
+toggleStroke(si,ii,stroke)
+}
 />
 
 {stroke}
@@ -322,18 +427,32 @@ onChange={()=>toggleStroke(si,ii,stroke)}
 
 </div>
 
-<div style={{marginTop:10}}>
+</div>
 
-инвентарь
+
+
+<div style={{marginTop:6}}>
+
+<b>инвентарь</b>
+
+<div
+style={{
+display:'flex',
+flexWrap:'wrap',
+gap:8
+}}
+>
 
 {EQUIPMENT.map(eq=>(
 
-<label key={eq} style={{marginLeft:10}}>
+<label key={eq}>
 
 <input
 type="checkbox"
 checked={item.equipment.includes(eq)}
-onChange={()=>toggleEquipment(si,ii,eq)}
+onChange={()=>
+toggleEquipment(si,ii,eq)
+}
 />
 
 {eq}
@@ -344,24 +463,62 @@ onChange={()=>toggleEquipment(si,ii,eq)}
 
 </div>
 
-<div style={{marginTop:10}}>
+</div>
+
+
+
+<div style={{marginTop:6}}>
+
+<button
+onClick={()=>
+setOpenIntensity({
+...openIntensity,
+[ii]:!openIntensity[ii]
+})
+}
+>
+интенсивность
+</button>
+
+
+{openIntensity[ii] && (
+
+<div style={{marginTop:6}}>
 
 RPE
 
 <input
 type="number"
-min="1"
-max="10"
 value={item.rpe||''}
-onChange={(e)=>updateRpe(si,ii,Number(e.target.value))}
+onChange={(e)=>
+updateRpe(si,ii,Number(e.target.value))
+}
 style={{marginLeft:10,width:60}}
+/>
+
+
+пульс
+
+<input
+type="number"
+value={item.pulse||''}
+onChange={(e)=>
+updatePulse(si,ii,Number(e.target.value))
+}
+style={{marginLeft:10,width:80}}
 />
 
 </div>
 
+)}
+
+</div>
+
+
+
 <button
+style={{color:'red',marginTop:6}}
 onClick={()=>removeSubset(si,ii)}
-style={{marginTop:10}}
 >
 Удалить под-серию
 </button>
@@ -370,28 +527,29 @@ style={{marginTop:10}}
 
 ))}
 
+
+
 <button
+style={{color:'green',marginTop:10}}
 onClick={()=>addSubset(si)}
-style={{marginTop:15}}
 >
 Добавить под-серию
 </button>
+
+</>
+
+)}
 
 </div>
 
 ))}
 
-<div
-style={{
-marginTop:30,
-padding:15,
-border:'1px solid #333'
-}}
->
 
-<strong>Общий объём тренировки:</strong> {calculateTotal()} м
 
+<div style={{marginTop:20}}>
+Общий объём: {calculateTotal()} м
 </div>
+
 
 <button
 onClick={saveTraining}
@@ -399,6 +557,7 @@ style={{marginTop:20}}
 >
 Сохранить тренировку
 </button>
+
 
 </div>
 

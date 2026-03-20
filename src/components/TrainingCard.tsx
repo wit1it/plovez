@@ -4,14 +4,21 @@ import { useState,useEffect } from 'react'
 import TrainingSeriesEditor from './TrainingSeriesEditor'
 import { supabase } from '@/lib/supabase'
 
-export default function TrainingCard({training,refresh}:{training:any,refresh:()=>void}){
+export default function TrainingCard({
+training,
+refresh
+}:{training:any,refresh:()=>void}){
 
 const [editing,setEditing] = useState(false)
 const [series,setSeries] = useState<any[]>([])
 
+
+
 useEffect(()=>{
 loadSeries()
 },[])
+
+
 
 async function loadSeries(){
 
@@ -24,7 +31,8 @@ sequence_items(
 distance,
 strokes,
 equipment,
-rpe
+rpe,
+pulse
 )
 `)
 .eq('training_id',training.id)
@@ -35,19 +43,21 @@ setSeries(data)
 
 }
 
-function calculateVolume(){
 
-let total = 0
 
-series.forEach((set:any)=>{
+function calcTotal(){
 
-let setDistance = 0
+let total=0
 
-set.sequence_items?.forEach((item:any)=>{
-setDistance += Number(item.distance || 0)
+series.forEach((s:any)=>{
+
+let d=0
+
+s.sequence_items?.forEach((i:any)=>{
+d+=Number(i.distance||0)
 })
 
-total += setDistance * (set.repeats || 1)
+total+=d*(s.repeats||1)
 
 })
 
@@ -55,27 +65,7 @@ return total
 
 }
 
-function renderSeriesLine(set:any){
 
-const parts = set.sequence_items?.map((item:any)=>{
-
-let text = `${item.distance}`
-
-if(item.strokes?.length){
-text += ` ${item.strokes.join('+')}`
-}
-
-if(item.equipment?.length){
-text += ` (${item.equipment.join('+')})`
-}
-
-return text
-
-})
-
-return parts?.join(' / ')
-
-}
 
 async function deleteTraining(){
 
@@ -88,17 +78,22 @@ refresh()
 
 }
 
+
+
 if(editing){
 
 return(
 
-<div style={{
+<div
+style={{
 border:'1px solid #333',
-padding:20,
-marginBottom:30
-}}>
+borderRadius:12,
+padding:16,
+marginBottom:20
+}}
+>
 
-<h3>Редактирование тренировки</h3>
+<h3>Редактирование</h3>
 
 <TrainingSeriesEditor
 trainingId={training.id}
@@ -110,7 +105,7 @@ refresh()
 
 <button
 onClick={()=>setEditing(false)}
-style={{marginTop:20}}
+style={{marginTop:10}}
 >
 Отмена
 </button>
@@ -121,46 +116,122 @@ style={{marginTop:20}}
 
 }
 
+
+
 return(
 
-<div style={{
-border:'1px solid #333',
-padding:20,
-borderRadius:12,
-marginBottom:30,
-background:'#111'
-}}>
+<div
+style={{
+background:'#121212',
+borderRadius:14,
+padding:16,
+marginBottom:16,
+border:'1px solid #222'
+}}
+>
 
-<h3>{training.date}</h3>
 
-<p style={{color:'#aaa'}}>
-Объём: {calculateVolume()} м
-</p>
+{/* дата */}
 
-{series.map((set:any,i:number)=>(
+<div
+style={{
+fontWeight:600,
+marginBottom:6
+}}
+>
+{training.date}
+</div>
 
-<div key={i} style={{marginTop:8}}>
 
-<strong>×{set.repeats}</strong> {renderSeriesLine(set)}
+{/* объем */}
+
+<div
+style={{
+marginBottom:10,
+color:'#aaa'
+}}
+>
+Объём: {calcTotal()} м
+</div>
+
+
+
+{/* серии */}
+
+{series.map((s:any,si:number)=>(
+
+<div key={si} style={{marginBottom:10}}>
+
+<div style={{fontWeight:600}}>
+Серия × {s.repeats}
+</div>
+
+{s.sequence_items?.map((item:any,ii:number)=>(
+
+<div
+key={ii}
+style={{
+marginLeft:10,
+fontSize:14,
+color:'#ccc'
+}}
+>
+
+{item.distance} м
+
+{item.strokes?.length>0 &&
+` • ${item.strokes.join(', ')}`}
+
+{item.equipment?.length>0 &&
+` • ${item.equipment.join(', ')}`}
+
+{item.rpe &&
+` • RPE ${item.rpe}`}
+
+{item.pulse &&
+` • ${item.pulse} bpm`}
 
 </div>
 
 ))}
 
-<div style={{marginTop:15}}>
+</div>
+
+))}
+
+
+
+{/* кнопки */}
+
+<div style={{marginTop:10}}>
 
 <button
 onClick={()=>setEditing(true)}
-style={{marginRight:10}}
+style={{
+marginRight:10,
+background:'#0a7',
+color:'#fff',
+padding:'4px 8px'
+}}
 >
 Редактировать
 </button>
 
-<button onClick={deleteTraining}>
+
+<button
+onClick={deleteTraining}
+style={{
+background:'#a00',
+color:'#fff',
+padding:'4px 8px'
+}}
+>
 Удалить
 </button>
 
 </div>
+
+
 
 </div>
 
