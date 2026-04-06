@@ -2,6 +2,9 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { Activity, BarChart3, User } from 'lucide-react'
+
+const TABBAR_HEIGHT = 75
 
 export default function DockBar() {
   const pathname = usePathname()
@@ -10,139 +13,131 @@ export default function DockBar() {
     return pathname === path
   }
 
-  // Basic iOS tab bar icons using SVG
   const tabs = [
     {
       href: '/',
       label: 'Тренировка',
-      iconOutline: (
-        <svg width="28" height="28" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 28 28">
-          <rect x="5" y="8" width="18" height="13" rx="3" />
-          <path d="M9 8V5a5 5 0 0 1 10 0v3" />
-        </svg>
-      ),
-      iconSolid: (
-        <svg width="28" height="28" fill="none" stroke="#007AFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 28 28">
-          <rect x="5" y="8" width="18" height="13" rx="3" fill="#007AFF" stroke="#007AFF"/>
-          <path d="M9 8V5a5 5 0 0 1 10 0v3" stroke="#fff"/>
-        </svg>
-      ),
+      icon: Activity,
     },
     {
       href: '/stats',
       label: 'Аналитика',
-      iconOutline: (
-        <svg width="28" height="28" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 28 28">
-          <rect x="6" y="14" width="3" height="7" rx="1.5"/>
-          <rect x="12.5" y="10" width="3" height="11" rx="1.5"/>
-          <rect x="19" y="6" width="3" height="15" rx="1.5"/>
-        </svg>
-      ),
-      iconSolid: (
-        <svg width="28" height="28" fill="none" stroke="#007AFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 28 28">
-          <rect x="6" y="14" width="3" height="7" rx="1.5" fill="#007AFF" stroke="#007AFF"/>
-          <rect x="12.5" y="10" width="3" height="11" rx="1.5" fill="#007AFF" stroke="#007AFF"/>
-          <rect x="19" y="6" width="3" height="15" rx="1.5" fill="#007AFF" stroke="#007AFF"/>
-        </svg>
-      ),
+      icon: BarChart3,
     },
     {
       href: '/profile',
       label: 'Профиль',
-      iconOutline: (
-        <svg width="28" height="28" fill="none" stroke="#888" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 28 28">
-          <circle cx="14" cy="11" r="5"/>
-          <path d="M5 23a9 9 0 0 1 18 0"/>
-        </svg>
-      ),
-      iconSolid: (
-        <svg width="28" height="28" fill="none" viewBox="0 0 28 28">
-          <circle cx="14" cy="11" r="5" fill="#007AFF"/>
-          <path d="M5 23a9 9 0 0 1 18 0" stroke="#007AFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="#007AFF"/>
-          <circle cx="14" cy="11" r="5" stroke="#fff" strokeWidth="2" fill="none"/>
-          <path d="M5 23a9 9 0 0 1 18 0" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-        </svg>
-      ),
+      icon: User,
     },
   ]
+
+  // iOS-like system palette (tuned for the app's dark UI)
+  const accent = '#007AFF'
+  const inactive = '#8E8E93'
+  const labelTextActive = accent
+  const background = 'rgba(18,18,18,0.78)'
 
   return (
     <nav
       style={{
         position: 'fixed',
-        bottom: 0,
         left: 0,
         right: 0,
-        height: 75,
-        background: 'rgba(248,248,250,0.97)',
-        borderTop: '1px solid #E5E5EA',
+        bottom: 0,
+        height: `calc(${TABBAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))`,
+        padding: `8px 8px calc(10px + env(safe-area-inset-bottom, 0px))`,
+        background: background,
+        borderTop: '1px solid #1C1C1E',
         display: 'flex',
         justifyContent: 'space-around',
         alignItems: 'center',
-        fontSize: 12,
+        gap: 8,
+        fontSize: 11,
         zIndex: 1000,
-        boxShadow: '0 0.5px 10px rgba(0,0,0,0.05)',
-        WebkitBackdropFilter: 'blur(12px)',
-        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'saturate(180%) blur(24px)',
+        backdropFilter: 'saturate(180%) blur(24px)',
+        fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+        boxSizing: 'border-box',
       }}
+      role="tablist"
     >
-      {tabs.map(tab => {
+      {tabs.map((tab) => {
         const active = isActive(tab.href)
+        const Icon = tab.icon
         return (
           <Link
             key={tab.href}
             href={tab.href}
+            aria-current={active ? 'page' : undefined}
+            role="tab"
+            prefetch={false}
             style={{
               textDecoration: 'none',
-              color: active ? '#007AFF' : '#636366',
+              color: active ? labelTextActive : inactive,
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               flex: 1,
-              padding: '8px 0 6px 0',
-              fontWeight: active ? 600 : 400,
-              transition: 'color 0.2s',
-              // Touch feedback
+              minWidth: 0,
+              height: TABBAR_HEIGHT,
+              justifyContent: 'center',
+              fontWeight: 600,
+              transition:
+                'color 0.22s cubic-bezier(.4,.01,0,1), background 0.22s cubic-bezier(.4,.01,0,1), transform 0.18s cubic-bezier(.4,.01,0,1)',
+              background: 'transparent',
+              border: 'none',
               WebkitTapHighlightColor: 'transparent',
-              background: 'none',
+              userSelect: 'none',
+              outline: 'none',
             }}
           >
             <span
+              aria-hidden
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                height: 30,
-                width: 30,
-                marginBottom: 2,
-              }}
-            >
-              {active ? tab.iconSolid : tab.iconOutline}
+                height: 28,
+                width: 28,
+                marginBottom: 4,
+                transition: 'transform 0.18s',
+                transform: active ? 'scale(1.03)' : 'scale(1)',
+                color: active ? accent : inactive,
+              }}>
+              <Icon size={26} strokeWidth={active ? 2.6 : 2} />
             </span>
+            {active && (
+              <span
+                aria-hidden
+                style={{
+                  width: 18,
+                  height: 3,
+                  borderRadius: 2,
+                  background: accent,
+                  opacity: 0.95,
+                  marginTop: -1,
+                }}
+              />
+            )}
             <span
               style={{
-                fontSize: 12,
-                letterSpacing: 0.1,
-                marginTop: 0,
-                color: active ? '#007AFF' : '#636366',
-                fontWeight: active ? 600 : 400,
+                fontSize: 11.5,
+                lineHeight: 1.15,
+                color: active ? labelTextActive : inactive,
+                fontWeight: active ? 600 : 500,
+                marginTop: active ? 4 : 6,
+                marginBottom: 0,
+                textAlign: 'center',
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                letterSpacing: '0.02em',
+                paddingBottom: 2,
               }}
             >
               {tab.label}
             </span>
-            {active && (
-              <span
-                style={{
-                  display: 'block',
-                  width: 28,
-                  height: 3,
-                  marginTop: 3,
-                  borderRadius: 2,
-                  background: '#007AFF',
-                  opacity: 0.55,
-                }}
-              />
-            )}
           </Link>
         )
       })}

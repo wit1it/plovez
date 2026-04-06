@@ -2,22 +2,7 @@
 
 import { useEffect,useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { calculateStats,calculateWeeklyVolume } from '@/lib/stats'
-
-import Calendar from 'react-calendar'
-import 'react-calendar/dist/Calendar.css'
-
-import {
-BarChart,
-Bar,
-XAxis,
-YAxis,
-Tooltip,
-PieChart,
-Pie,
-Cell,
-ResponsiveContainer
-} from 'recharts'
+import { calculateStats } from '@/lib/stats'
 
 
 export default function StatsPage(){
@@ -26,10 +11,7 @@ const [trainings,setTrainings] = useState<any[]>([])
 const [stats,setStats] = useState<any>(null)
 
 const [mode,setMode] =
-useState<'overview'|'calendar'|'charts'>('overview')
-
-const [selectedDate,setSelectedDate] =
-useState<Date | null>(null)
+useState<'overview'|'calendar'>('overview')
 
 
 
@@ -76,26 +58,55 @@ return <p>loading...</p>
 
 
 
-const strokeData = Object.entries(
-stats.strokeStats
-).map(([name,value])=>({
-name,
-value:Number(value)
-}))
+const accent = '#007AFF'
+const bg = '#0b0b0b'
+const surface = '#121212'
+const textMuted = 'rgba(235,235,245,0.6)'
+const textFaint = 'rgba(235,235,245,0.35)'
 
+const card:any = {
+background: surface,
+borderRadius: 16,
+padding: 16,
+boxSizing: 'border-box',
+}
 
+const sectionGap = 22
 
-const equipmentData = Object.entries(
-stats.equipmentStats
-).map(([name,value])=>({
-name,
-value:Number(value)
-}))
+function dayKey(d: Date) {
+const y = d.getFullYear()
+const m = String(d.getMonth() + 1).padStart(2,'0')
+const day = String(d.getDate()).padStart(2,'0')
+return `${y}-${m}-${day}`
+}
 
+const activeDays = new Set(
+trainings
+.filter(t=>t?.date)
+.map(t=>dayKey(new Date(t.date)))
+)
 
+const today = new Date()
+const start = new Date(today)
+start.setDate(today.getDate() - 27)
 
-const weeklyData =
-calculateWeeklyVolume(trainings)
+const streakDays: Date[] = []
+for(let i=0;i<28;i++){
+const d = new Date(start)
+d.setDate(start.getDate() + i)
+streakDays.push(d)
+}
+
+let currentStreak = 0
+for(let i=0;i<365;i++){
+const d = new Date(today)
+d.setDate(today.getDate() - i)
+if(activeDays.has(dayKey(d))){
+currentStreak++
+}else{
+break
+}
+}
 
 
 
@@ -106,11 +117,32 @@ style={{
 maxWidth:480,
 margin:'0 auto',
 padding:16,
-paddingBottom:80
+paddingBottom:96,
+background:bg,
+minHeight:'100vh',
+boxSizing:'border-box'
 }}
 >
 
-<h2>Аналитика</h2>
+<div
+style={{
+padding:'10px 0 14px'
+}}
+>
+<div
+style={{
+fontSize:34,
+fontWeight:800,
+letterSpacing:-0.7,
+lineHeight:1.1
+}}
+>
+Аналитика
+</div>
+<div style={{marginTop:6,color:textMuted,fontSize:13,fontWeight:600}}>
+{trainings.length} {trainings.length===1 ? 'тренировка' : trainings.length>1 && trainings.length<5 ? 'тренировки' : 'тренировок'}
+</div>
+</div>
 
 
 
@@ -118,21 +150,61 @@ paddingBottom:80
 style={{
 display:'flex',
 gap:8,
-marginBottom:12
+marginBottom:14
 }}
 >
 
-<button onClick={()=>setMode('overview')}>
-обзор
+<div
+style={{
+display:'flex',
+flex:1,
+background:'rgba(235,235,245,0.08)',
+border:'1px solid rgba(255,255,255,0.10)',
+borderRadius:14,
+padding:3,
+boxShadow:'0 10px 24px rgba(0,0,0,0.35)',
+WebkitBackdropFilter:'saturate(160%) blur(14px)',
+backdropFilter:'saturate(160%) blur(14px)'
+}}
+>
+<button
+onClick={()=>setMode('overview')}
+style={{
+flex:1,
+border:'none',
+borderRadius:11,
+padding:'9px 10px',
+background:mode==='overview' ? surface : 'transparent',
+color:mode==='overview' ? 'rgba(235,235,245,0.95)' : textMuted,
+fontSize:13,
+fontWeight:700,
+letterSpacing:0.2,
+WebkitTapHighlightColor:'transparent',
+transition:'background 0.18s ease, color 0.18s ease'
+}}
+>
+Обзор
 </button>
 
-<button onClick={()=>setMode('calendar')}>
-календарь
+<button
+onClick={()=>setMode('calendar')}
+style={{
+flex:1,
+border:'none',
+borderRadius:11,
+padding:'9px 10px',
+background:mode==='calendar' ? surface : 'transparent',
+color:mode==='calendar' ? 'rgba(235,235,245,0.95)' : textMuted,
+fontSize:13,
+fontWeight:700,
+letterSpacing:0.2,
+WebkitTapHighlightColor:'transparent',
+transition:'background 0.18s ease, color 0.18s ease'
+}}
+>
+Календарь
 </button>
-
-<button onClick={()=>setMode('charts')}>
-графики
-</button>
+</div>
 
 </div>
 
@@ -142,39 +214,64 @@ marginBottom:12
 
 <div
 style={{
-background:'#111',
-padding:12,
-borderRadius:12
+display:'flex',
+flexDirection:'column',
+gap:sectionGap
 }}
 >
 
-<p>
-Общий объём: {Number(stats.totalDistance)} м
-</p>
+<div
+style={{
+...card
+}}
+>
+<div style={{fontSize:13,color:textMuted,fontWeight:700,letterSpacing:0.2}}>
+Общий объём
+</div>
+<div style={{marginTop:8,fontSize:28,fontWeight:900,letterSpacing:-0.5}}>
+{Number(stats.totalDistance).toLocaleString('ru-RU')} м
+</div>
+</div>
 
-
-<h4>Стили</h4>
-
+<div
+style={{
+...card
+}}
+>
+<div style={{fontSize:13,color:textMuted,fontWeight:700,letterSpacing:0.2}}>
+Стили
+</div>
+<div style={{marginTop:12,display:'flex',flexDirection:'column',gap:10}}>
 {Object.entries(stats.strokeStats)
+.sort((a:any,b:any)=>Number(b[1])-Number(a[1]))
 .map(([k,v])=>(
-
-<div key={k}>
-{k}: {Number(v)} м
+<div key={k} style={{display:'flex',justifyContent:'space-between',gap:12}}>
+<div style={{fontSize:14,fontWeight:700,color:'rgba(235,235,245,0.9)'}}>{k}</div>
+<div style={{fontSize:14,fontWeight:800,color:textMuted}}>{Number(v).toLocaleString('ru-RU')} м</div>
+</div>
+))}
+</div>
 </div>
 
-))}
-
-
-<h4 style={{marginTop:10}}>Инвентарь</h4>
-
+<div
+style={{
+...card
+}}
+>
+<div style={{fontSize:13,color:textMuted,fontWeight:700,letterSpacing:0.2}}>
+Инвентарь
+</div>
+<div style={{marginTop:12,display:'flex',flexDirection:'column',gap:10}}>
 {Object.entries(stats.equipmentStats)
+.sort((a:any,b:any)=>Number(b[1])-Number(a[1]))
 .map(([k,v])=>(
-
-<div key={k}>
-{k}: {Number(v)} м
+<div key={k} style={{display:'flex',justifyContent:'space-between',gap:12}}>
+<div style={{fontSize:14,fontWeight:700,color:'rgba(235,235,245,0.9)'}}>{k}</div>
+<div style={{fontSize:14,fontWeight:800,color:textMuted}}>{Number(v).toLocaleString('ru-RU')} м</div>
 </div>
-
 ))}
+</div>
+</div>
 
 </div>
 
@@ -184,142 +281,58 @@ borderRadius:12
 
 {mode==='calendar' && (
 
-<div>
+<div style={{display:'flex',flexDirection:'column',gap:sectionGap}}>
 
-<h4>Календарь</h4>
+<div style={{...card}}>
+<div style={{fontSize:13,color:textMuted,fontWeight:700,letterSpacing:0.2}}>
+Streak
+</div>
+<div style={{marginTop:10,display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:12}}>
+<div style={{fontSize:28,fontWeight:900,letterSpacing:-0.5}}>
+{currentStreak}
+</div>
+<div style={{fontSize:13,color:textFaint,fontWeight:700}}>
+дней подряд
+</div>
+</div>
+</div>
+
+<div style={{...card}}>
+<div style={{fontSize:13,color:textMuted,fontWeight:700,letterSpacing:0.2}}>
+Календарь
+</div>
 
 <div
 style={{
-background:'#111',
-padding:8,
-borderRadius:12
+marginTop:16,
+display:'grid',
+gridTemplateColumns:'repeat(7, 1fr)',
+gap:10,
+padding:'4px 2px'
 }}
 >
-
-<Calendar
-onChange={(d:any)=>setSelectedDate(d)}
+{streakDays.map((d)=> {
+const key = dayKey(d)
+const active = activeDays.has(key)
+const isToday = dayKey(d) === dayKey(today)
+return (
+<div
+key={key}
+aria-label={key}
+style={{
+width:12,
+height:12,
+borderRadius:999,
+justifySelf:'center',
+background: active ? accent : '#2C2C2E',
+border: isToday ? `2px solid ${active ? 'rgba(255,255,255,0.85)' : accent}` : '2px solid transparent',
+boxShadow: active ? '0 0 0 3px rgba(0,122,255,0.12)' : 'none',
+boxSizing:'border-box'
+}}
 />
-
-</div>
-
-
-{selectedDate && (
-
-<div
-style={{
-marginTop:10,
-background:'#111',
-padding:10,
-borderRadius:10
-}}
->
-
-{trainings
-.filter(t=>
-new Date(t.date)
-.toDateString() ===
-new Date(selectedDate)
-.toDateString()
 )
-.map(t=>(
-
-<div key={t.id}>
-{t.date}
+})}
 </div>
-
-))}
-
-</div>
-
-)}
-
-</div>
-
-)}
-
-
-
-{mode==='charts' && (
-
-<div>
-
-<h4>Стили</h4>
-
-<div style={{height:220}}>
-
-<ResponsiveContainer>
-
-<BarChart data={strokeData}>
-
-<XAxis dataKey="name"/>
-
-<YAxis/>
-
-<Tooltip/>
-
-<Bar dataKey="value"/>
-
-</BarChart>
-
-</ResponsiveContainer>
-
-</div>
-
-
-
-<h4>Инвентарь</h4>
-
-<div style={{height:220}}>
-
-<ResponsiveContainer>
-
-<PieChart>
-
-<Pie
-data={equipmentData}
-dataKey="value"
-nameKey="name"
-outerRadius={80}
->
-
-{equipmentData.map((e,i)=>(
-
-<Cell key={i}/>
-
-))}
-
-</Pie>
-
-<Tooltip/>
-
-</PieChart>
-
-</ResponsiveContainer>
-
-</div>
-
-
-
-<h4>По неделям</h4>
-
-<div style={{height:220}}>
-
-<ResponsiveContainer>
-
-<BarChart data={weeklyData}>
-
-<XAxis dataKey="week"/>
-
-<YAxis/>
-
-<Tooltip/>
-
-<Bar dataKey="volume"/>
-
-</BarChart>
-
-</ResponsiveContainer>
-
 </div>
 
 </div>

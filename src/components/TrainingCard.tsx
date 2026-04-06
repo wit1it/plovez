@@ -86,14 +86,43 @@ return(
 
 <div
 style={{
-border:'1px solid #333',
-borderRadius:12,
-padding:16,
-marginBottom:20
+background:'rgba(28,28,30,1)',
+border:'1px solid rgba(255,255,255,0.08)',
+borderRadius:16,
+padding:14,
+marginBottom:14,
+boxShadow:'0 10px 26px rgba(0,0,0,0.35)'
 }}
 >
 
-<h3>Редактирование</h3>
+<div
+style={{
+display:'flex',
+alignItems:'baseline',
+justifyContent:'space-between',
+gap:12,
+marginBottom:10
+}}
+>
+<div style={{fontSize:17,fontWeight:700,letterSpacing:-0.2}}>
+Редактирование
+</div>
+<button
+onClick={()=>setEditing(false)}
+style={{
+background:'transparent',
+border:'none',
+color:'#007AFF',
+fontSize:15,
+fontWeight:600,
+padding:6,
+margin:-6,
+WebkitTapHighlightColor:'transparent'
+}}
+>
+Готово
+</button>
+</div>
 
 <TrainingSeriesEditor
 trainingId={training.id}
@@ -105,7 +134,18 @@ refresh()
 
 <button
 onClick={()=>setEditing(false)}
-style={{marginTop:10}}
+style={{
+marginTop:12,
+width:'100%',
+background:'rgba(235,235,245,0.08)',
+color:'rgba(235,235,245,0.9)',
+border:'1px solid rgba(255,255,255,0.10)',
+borderRadius:12,
+padding:'10px 12px',
+fontSize:15,
+fontWeight:600,
+WebkitTapHighlightColor:'transparent'
+}}
 >
 Отмена
 </button>
@@ -122,11 +162,12 @@ return(
 
 <div
 style={{
-background:'#121212',
-borderRadius:14,
-padding:16,
-marginBottom:16,
-border:'1px solid #222'
+background:'rgba(28,28,30,1)',
+borderRadius:16,
+padding:14,
+marginBottom:14,
+border:'1px solid rgba(255,255,255,0.08)',
+boxShadow:'0 10px 26px rgba(0,0,0,0.35)'
 }}
 >
 
@@ -135,8 +176,9 @@ border:'1px solid #222'
 
 <div
 style={{
-fontWeight:600,
-marginBottom:6
+fontWeight:700,
+marginBottom:6,
+letterSpacing:-0.2
 }}
 >
 {training.date}
@@ -147,8 +189,9 @@ marginBottom:6
 
 <div
 style={{
-marginBottom:10,
-color:'#aaa'
+marginBottom:12,
+color:'rgba(235,235,245,0.6)',
+fontSize:13
 }}
 >
 Объём: {calcTotal()} м
@@ -173,7 +216,9 @@ key={ii}
 style={{
 marginLeft:10,
 fontSize:14,
-color:'#ccc'
+color:'rgba(235,235,245,0.72)',
+lineHeight:1.35,
+marginTop:3
 }}
 >
 
@@ -209,9 +254,14 @@ color:'#ccc'
 onClick={()=>setEditing(true)}
 style={{
 marginRight:10,
-background:'#0a7',
+background:'#007AFF',
 color:'#fff',
-padding:'4px 8px'
+padding:'8px 10px',
+border:'none',
+borderRadius:12,
+fontSize:14,
+fontWeight:700,
+WebkitTapHighlightColor:'transparent'
 }}
 >
 Редактировать
@@ -221,9 +271,14 @@ padding:'4px 8px'
 <button
 onClick={deleteTraining}
 style={{
-background:'#a00',
+background:'rgba(255,59,48,1)',
 color:'#fff',
-padding:'4px 8px'
+padding:'8px 10px',
+border:'none',
+borderRadius:12,
+fontSize:14,
+fontWeight:700,
+WebkitTapHighlightColor:'transparent'
 }}
 >
 Удалить

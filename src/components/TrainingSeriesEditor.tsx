@@ -10,7 +10,8 @@ const EQUIPMENT = [
 'доска',
 'колобашка',
 'лопатки',
-'большие лопатки'
+'большие лопатки',
+'сопротивление'
 ]
 
 export default function TrainingSeriesEditor({
@@ -21,6 +22,58 @@ onSaved
 const [series,setSeries] = useState<any[]>([])
 const [openIntensity,setOpenIntensity] = useState<any>({})
 const [openSeries,setOpenSeries] = useState<any>({})
+
+const accent = '#007AFF'
+const danger = '#FF3B30'
+const sectionLabel:any = {
+fontSize:12,
+color:'#8E8E93',
+fontWeight:700,
+letterSpacing:0.2,
+textTransform:'uppercase'
+}
+const groupCard:any = {
+marginTop:10,
+background:'rgba(235,235,245,0.06)',
+border:'1px solid rgba(255,255,255,0.08)',
+borderRadius:14,
+padding:12
+}
+const checkbox:any = {
+width:22,
+height:22,
+accentColor:accent
+}
+const checkLabel:any = {
+display:'inline-flex',
+alignItems:'center',
+gap:10,
+padding:'6px 8px',
+borderRadius:12,
+background:'rgba(0,0,0,0.00)',
+color:'rgba(235,235,245,0.92)',
+fontWeight:650,
+fontSize:14
+}
+const checkWrap:any = {
+display:'flex',
+flexWrap:'wrap',
+gap:12,
+marginTop:10
+}
+const valueRow:any = {
+display:'flex',
+alignItems:'baseline',
+justifyContent:'space-between',
+gap:12,
+marginTop:6
+}
+const valueBig:any = {
+fontSize:18,
+fontWeight:800,
+letterSpacing:-0.2,
+color:'rgba(235,235,245,0.95)'
+}
 
 useEffect(()=>{
 loadTraining()
@@ -296,11 +349,30 @@ return(
 
 <div>
 
-<h2>Редактор тренировки</h2>
+<div
+style={{
+fontSize:17,
+fontWeight:700,
+letterSpacing:-0.2,
+marginBottom:10
+}}
+>
+Редактор тренировки
+</div>
 
 
 <button
-style={{background:'#0a7',padding:6}}
+style={{
+background:accent,
+color:'#fff',
+border:'none',
+borderRadius:12,
+padding:'10px 12px',
+fontSize:15,
+fontWeight:700,
+WebkitTapHighlightColor:'transparent',
+boxShadow:'0 8px 18px rgba(0,122,255,0.22)'
+}}
 onClick={addSeries}
 >
 Добавить серию
@@ -313,11 +385,12 @@ onClick={addSeries}
 <div
 key={si}
 style={{
-border:'1px solid #333',
-borderRadius:12,
+border:'1px solid rgba(255,255,255,0.10)',
+borderRadius:14,
 padding:12,
-marginTop:15,
-background:'#111'
+marginTop:12,
+background:'rgba(17,17,17,0.65)',
+boxShadow:'0 10px 22px rgba(0,0,0,0.28)'
 }}
 >
 
@@ -340,7 +413,16 @@ value={s.repeats}
 onChange={(e)=>
 updateRepeats(si,Number(e.target.value))
 }
-style={{width:60,marginLeft:8}}
+style={{
+width:66,
+marginLeft:8,
+background:'rgba(235,235,245,0.08)',
+color:'rgba(235,235,245,0.92)',
+border:'1px solid rgba(255,255,255,0.12)',
+borderRadius:10,
+padding:'6px 8px',
+outline:'none'
+}}
 />
 
 </div>
@@ -352,6 +434,15 @@ setOpenSeries({
 [si]:!openSeries[si]
 })
 }
+style={{
+background:'transparent',
+border:'none',
+color:'rgba(235,235,245,0.75)',
+fontSize:18,
+padding:6,
+margin:-6,
+WebkitTapHighlightColor:'transparent'
+}}
 >
 {openSeries[si] ? '▲' : '▼'}
 </button>
@@ -375,10 +466,12 @@ marginTop:10
 }}
 >
 
-<div>
-
-<b>дистанция</b>
-
+<div style={groupCard}>
+<div style={sectionLabel}>Distance</div>
+<div style={valueRow}>
+<div style={valueBig}>
+{Number(item.distance || 0)} м
+</div>
 <input
 type="number"
 min="0"
@@ -386,41 +479,41 @@ value={item.distance}
 onChange={(e)=>
 updateDistance(si,ii,Number(e.target.value))
 }
-style={{marginLeft:10,width:80}}
+style={{
+width:110,
+background:'rgba(235,235,245,0.08)',
+color:'rgba(235,235,245,0.92)',
+border:'1px solid rgba(255,255,255,0.12)',
+borderRadius:12,
+padding:'10px 12px',
+outline:'none',
+fontSize:16,
+fontWeight:800
+}}
 />
-
-м
-
+</div>
 </div>
 
 
 
-<div style={{marginTop:6}}>
+<div style={groupCard}>
 
-<b>стили</b>
+<div style={sectionLabel}>Styles</div>
 
-<div
-style={{
-display:'flex',
-flexWrap:'wrap',
-gap:8
-}}
->
+<div style={checkWrap}>
 
 {STROKES.map(stroke=>(
 
-<label key={stroke}>
-
+<label key={stroke} style={checkLabel}>
 <input
 type="checkbox"
 checked={item.strokes.includes(stroke)}
 onChange={()=>
 toggleStroke(si,ii,stroke)
 }
+style={checkbox}
 />
-
 {stroke}
-
 </label>
 
 ))}
@@ -431,32 +524,24 @@ toggleStroke(si,ii,stroke)
 
 
 
-<div style={{marginTop:6}}>
+<div style={groupCard}>
 
-<b>инвентарь</b>
+<div style={sectionLabel}>Equipment</div>
 
-<div
-style={{
-display:'flex',
-flexWrap:'wrap',
-gap:8
-}}
->
+<div style={checkWrap}>
 
 {EQUIPMENT.map(eq=>(
 
-<label key={eq}>
-
+<label key={eq} style={checkLabel}>
 <input
 type="checkbox"
 checked={item.equipment.includes(eq)}
 onChange={()=>
 toggleEquipment(si,ii,eq)
 }
+style={checkbox}
 />
-
 {eq}
-
 </label>
 
 ))}
@@ -467,7 +552,9 @@ toggleEquipment(si,ii,eq)
 
 
 
-<div style={{marginTop:6}}>
+<div style={groupCard}>
+
+<div style={sectionLabel}>Intensity</div>
 
 <button
 onClick={()=>
@@ -476,6 +563,16 @@ setOpenIntensity({
 [ii]:!openIntensity[ii]
 })
 }
+style={{
+background:'rgba(235,235,245,0.08)',
+color:accent,
+border:'1px solid rgba(255,255,255,0.10)',
+borderRadius:12,
+padding:'8px 10px',
+fontSize:14,
+fontWeight:700,
+WebkitTapHighlightColor:'transparent'
+}}
 >
 интенсивность
 </button>
@@ -483,31 +580,54 @@ setOpenIntensity({
 
 {openIntensity[ii] && (
 
-<div style={{marginTop:6}}>
-
-RPE
-
+<div style={{marginTop:12,display:'grid',gridTemplateColumns:'1fr 1fr',gap:12}}>
+<div>
+<div style={sectionLabel}>RPE</div>
 <input
 type="number"
 value={item.rpe||''}
 onChange={(e)=>
 updateRpe(si,ii,Number(e.target.value))
 }
-style={{marginLeft:10,width:60}}
+style={{
+marginTop:8,
+width:'100%',
+background:'rgba(235,235,245,0.08)',
+color:'rgba(235,235,245,0.92)',
+border:'1px solid rgba(255,255,255,0.12)',
+borderRadius:12,
+padding:'10px 12px',
+outline:'none',
+fontSize:16,
+fontWeight:800,
+boxSizing:'border-box'
+}}
 />
+</div>
 
-
-пульс
-
+<div>
+<div style={sectionLabel}>Pulse</div>
 <input
 type="number"
 value={item.pulse||''}
 onChange={(e)=>
 updatePulse(si,ii,Number(e.target.value))
 }
-style={{marginLeft:10,width:80}}
+style={{
+marginTop:8,
+width:'100%',
+background:'rgba(235,235,245,0.08)',
+color:'rgba(235,235,245,0.92)',
+border:'1px solid rgba(255,255,255,0.12)',
+borderRadius:12,
+padding:'10px 12px',
+outline:'none',
+fontSize:16,
+fontWeight:800,
+boxSizing:'border-box'
+}}
 />
-
+</div>
 </div>
 
 )}
@@ -517,7 +637,18 @@ style={{marginLeft:10,width:80}}
 
 
 <button
-style={{color:'red',marginTop:6}}
+style={{
+marginTop:12,
+width:'100%',
+background:'rgba(255,59,48,0.12)',
+color:danger,
+border:`1px solid rgba(255,59,48,0.28)`,
+borderRadius:12,
+padding:'10px 12px',
+fontSize:14,
+fontWeight:800,
+WebkitTapHighlightColor:'transparent'
+}}
 onClick={()=>removeSubset(si,ii)}
 >
 Удалить под-серию
@@ -530,7 +661,16 @@ onClick={()=>removeSubset(si,ii)}
 
 
 <button
-style={{color:'green',marginTop:10}}
+style={{
+color:'#007AFF',
+marginTop:12,
+background:'transparent',
+border:'none',
+padding:0,
+fontSize:14,
+fontWeight:700,
+WebkitTapHighlightColor:'transparent'
+}}
 onClick={()=>addSubset(si)}
 >
 Добавить под-серию
@@ -553,7 +693,20 @@ onClick={()=>addSubset(si)}
 
 <button
 onClick={saveTraining}
-style={{marginTop:20}}
+style={{
+marginTop:16,
+width:'100%',
+background:accent,
+color:'#fff',
+border:'none',
+borderRadius:14,
+padding:'12px 14px',
+fontSize:16,
+fontWeight:800,
+letterSpacing:-0.2,
+WebkitTapHighlightColor:'transparent',
+boxShadow:'0 10px 22px rgba(0,122,255,0.22)'
+}}
 >
 Сохранить тренировку
 </button>
